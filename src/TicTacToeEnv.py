@@ -4,6 +4,7 @@ import math
 
 from PIL.ImageChops import screen
 from pygame import Vector2
+from torch.utils.hipify.hipify_python import value
 
 
 ### VECTOR CLASS ###
@@ -50,7 +51,7 @@ class Vector2D:
 
 
 class TicTacToeEnv:
-    def __init__(self, render : bool = True):
+    def __init__(self, render : bool = True, user_plays : bool = False):
         # Overall
         self.render = render
         self.game_running = True
@@ -66,8 +67,13 @@ class TicTacToeEnv:
         self.tile_thickness = 13
         # Instantiate screen
         self.screen = pygame.display.set_mode(self.screen_size)
+        # User plays
+        self.user_plays = user_plays
+        self.player_is_cross = True
         # Gameplay
-        self.tiles_list = [[None] * 3] * 3
+        self.tiles_list = [0] * 9
+        self.cross_turn = True
+
 
     def start(self):
         print(f"tile list: {self.tiles_list}")
@@ -79,6 +85,38 @@ class TicTacToeEnv:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.game_running = False
+
+    def step(self, action):
+        return
+
+    def set_value(self, value: int, position: int):
+        """
+        set the value on the given position on the grid.
+        X = 1
+        O = -1
+        if the field is already occupied, nothing happens. Else the other symbol is on the turn.
+        """
+        if self.tiles_list[position] != 0:
+            self.tiles_list[position] = value
+            self.cross_turn = not self.cross_turn
+
+    def get_value_from_action(self, action: list):
+        for num in action:
+            if num != 0:
+                value = num
+        if value is None:
+            return
+        pos = action.index(value)
+        self.set_value(value, pos)
+
+    def handle_user_input(self):
+        """Returns the action on the given Input"""
+        return NotImplemented
+
+    ### ---RENDERING--- ###
+
+    def render(self):
+        return NotImplemented
 
     def render_grid(self):
         self.draw_cross(0,0)
@@ -108,14 +146,11 @@ class TicTacToeEnv:
         end_pos = (
             line_pos.x + self.cell_size / 2 - self.tile_padding, line_pos.y + self.cell_size / 2 - self.tile_padding)
         pygame.draw.line(self.screen, self.cross_color, start_pos, end_pos, width=self.tile_thickness)
-
         start_pos = (
             line_pos.x - self.cell_size / 2 + self.tile_padding, line_pos.y + self.cell_size / 2 - self.tile_padding)
         end_pos = (
             line_pos.x + self.cell_size / 2 - self.tile_padding, line_pos.y - self.cell_size / 2 + self.tile_padding)
-
         pygame.draw.line(self.screen, self.cross_color, start_pos, end_pos, width=self.tile_thickness)
-
 
     def grid_to_screen_pos(self, row: int, column: int):
         world_pos = self.grid_start_pos + Vector2D(self.cell_size/2 + self.cell_size * row,self.cell_size/2 + self.cell_size * column )
